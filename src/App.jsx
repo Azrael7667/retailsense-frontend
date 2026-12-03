@@ -6,6 +6,7 @@ import { useAuthStore } from "./store/authStore"
 import { useThemeStore } from "./store/themeStore"
 import { useAdminAuthStore } from "./store/adminAuthStore"
 import { useStoreId } from "./hooks/useStoreId"
+import { usePermissions } from "./hooks/usePermissions"
 import ErrorBoundary from "./components/common/ErrorBoundary"
 import Login       from "./pages/auth/Login"
 import Register    from "./pages/auth/Register"
@@ -55,6 +56,14 @@ function AdminProtectedRoute({ children }) {
 // logged-in user's role isn't in `allow`. This is a UX layer on top of
 // RLS, not a replacement for it — the database policies are what
 // actually enforce access if someone bypasses the UI.
+// Sends the person to the dashboard when their permissions don't unlock this page.
+function PermGate({ path, children }) {
+  const { ready, canOpen } = usePermissions()
+  if (!ready) return null
+  if (!canOpen(path)) return <Navigate to="/dashboard" replace />
+  return children
+}
+
 function RoleGate({ allow, children }) {
   const { role, loading } = useStoreId()
   if (loading) return null
@@ -106,32 +115,32 @@ export default function App() {
         }>
           <Route index               element={<Navigate to="/dashboard" replace />} />
           <Route path="dashboard"    element={<ErrorBoundary><Dashboard /></ErrorBoundary>} />
-          <Route path="pos"          element={<ErrorBoundary><POS /></ErrorBoundary>} />
-          <Route path="inventory"    element={<ErrorBoundary><Inventory /></ErrorBoundary>} />
-          <Route path="customers"    element={<ErrorBoundary><Customers /></ErrorBoundary>} />
-          <Route path="suppliers"    element={<ErrorBoundary><Suppliers /></ErrorBoundary>} />
-          <Route path="sales"        element={<ErrorBoundary><Sales /></ErrorBoundary>} />
-          <Route path="sales/create" element={<ErrorBoundary><SalesCreate /></ErrorBoundary>} />
-          <Route path="payment-in"   element={<PaymentIn />} />
-          <Route path="purchase"     element={<ErrorBoundary><Purchase /></ErrorBoundary>} />
-          <Route path="purchase/create" element={<ErrorBoundary><PurchaseCreate /></ErrorBoundary>} />
-          <Route path="quotations"      element={<ErrorBoundary><Quotations /></ErrorBoundary>} />
-          <Route path="quotations/create" element={<ErrorBoundary><QuotationCreate /></ErrorBoundary>} />
-          <Route path="sales-return"    element={<ErrorBoundary><SalesReturn /></ErrorBoundary>} />
-          <Route path="purchase-return" element={<ErrorBoundary><PurchaseReturn /></ErrorBoundary>} />
-          <Route path="payment-out"     element={<ErrorBoundary><PaymentOut /></ErrorBoundary>} />
+          <Route path="pos"          element={<PermGate path="/pos"><ErrorBoundary><POS /></ErrorBoundary></PermGate>} />
+          <Route path="inventory"    element={<PermGate path="/inventory"><ErrorBoundary><Inventory /></ErrorBoundary></PermGate>} />
+          <Route path="customers"    element={<PermGate path="/customers"><ErrorBoundary><Customers /></ErrorBoundary></PermGate>} />
+          <Route path="suppliers"    element={<PermGate path="/suppliers"><ErrorBoundary><Suppliers /></ErrorBoundary></PermGate>} />
+          <Route path="sales"        element={<PermGate path="/sales"><ErrorBoundary><Sales /></ErrorBoundary></PermGate>} />
+          <Route path="sales/create" element={<PermGate path="/sales/create"><ErrorBoundary><SalesCreate /></ErrorBoundary></PermGate>} />
+          <Route path="payment-in"   element={<PermGate path="/payment-in"><PaymentIn /></PermGate>} />
+          <Route path="purchase"     element={<PermGate path="/purchase"><ErrorBoundary><Purchase /></ErrorBoundary></PermGate>} />
+          <Route path="purchase/create" element={<PermGate path="/purchase/create"><ErrorBoundary><PurchaseCreate /></ErrorBoundary></PermGate>} />
+          <Route path="quotations"      element={<PermGate path="/quotations"><ErrorBoundary><Quotations /></ErrorBoundary></PermGate>} />
+          <Route path="quotations/create" element={<PermGate path="/quotations/create"><ErrorBoundary><QuotationCreate /></ErrorBoundary></PermGate>} />
+          <Route path="sales-return"    element={<PermGate path="/sales-return"><ErrorBoundary><SalesReturn /></ErrorBoundary></PermGate>} />
+          <Route path="purchase-return" element={<PermGate path="/purchase-return"><ErrorBoundary><PurchaseReturn /></ErrorBoundary></PermGate>} />
+          <Route path="payment-out"     element={<PermGate path="/payment-out"><ErrorBoundary><PaymentOut /></ErrorBoundary></PermGate>} />
 
           {/* /pnl moved into Reports — redirect old links/bookmarks instead of a dead route */}
           <Route path="pnl" element={<Navigate to="/reports/profit-loss" replace />} />
           <Route path="reports" element={
-            <RoleGate allow={["owner", "accountant", "auditor"]}>
+            <PermGate path="/reports">
               <ErrorBoundary><Reports /></ErrorBoundary>
-            </RoleGate>
+            </PermGate>
           } />
           <Route path="reports/:key" element={
-            <RoleGate allow={["owner", "accountant", "auditor"]}>
+            <PermGate path="/reports">
               <ErrorBoundary><ReportView /></ErrorBoundary>
-            </RoleGate>
+            </PermGate>
           } />
           <Route path="manage-staff" element={
             <RoleGate allow={["owner"]}>

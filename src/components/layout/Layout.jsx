@@ -8,6 +8,7 @@ import { useAuthStore } from "../../store/authStore"
 import { useCalendarStore } from "../../store/calendarStore"
 import { useStoreStore } from "../../store/storeStore"
 import { useStoreId } from "../../hooks/useStoreId"
+import { usePermissions } from "../../hooks/usePermissions"
 import {
   LayoutDashboard, ShoppingCart, Package, Users, Truck,
   BookOpen, FileText, ShoppingBag, BarChart2,
@@ -95,6 +96,19 @@ export default function Layout() {
   // already uses) — Layout doesn't need its storeId/role return values
   // itself, just needs the fetch to have run.
   useStoreId()
+
+  // What this person may open: hide menu entries they have no permission for (the server enforces it too).
+  const { isOwner, canOpen } = usePermissions()
+  const OWNER_ONLY_PATHS = ["/manage-staff", "/settings", "/ai"]
+  const allowedLink = (to) => (OWNER_ONLY_PATHS.includes(to) ? isOwner : canOpen(to))
+  const visibleNav = NAV
+    .map(group => ({
+      ...group,
+      items: group.items
+        .map(item => item.children ? { ...item, children: item.children.filter(c => allowedLink(c.to)) } : item)
+        .filter(item => item.children ? item.children.length > 0 : item.to === "/dashboard" || allowedLink(item.to)),
+    }))
+    .filter(group => group.items.length > 0)
 
   const stores          = useStoreStore((s) => s.stores)
   const currentStoreId  = useStoreStore((s) => s.currentStoreId)
@@ -247,7 +261,7 @@ export default function Layout() {
 
         {/* Nav */}
         <nav className="flex-1 overflow-y-auto no-scrollbar py-2 px-2 space-y-3">
-          {NAV.map(group => (
+          {visibleNav.map(group => (
             <div key={group.label}>
               {!collapsed && (
                 <p className="px-2 pt-1 pb-0.5 text-[10px] font-semibold text-gray-500 uppercase tracking-widest">
@@ -372,7 +386,7 @@ export default function Layout() {
                     { label: "Quick POS", icon: Zap, to: "/pos" },
                     { label: "Add Sales", icon: Plus, to: "/sales/create" },
                     { label: "Add Purchase", icon: Plus, to: "/purchase/create" },
-                  ].map(o => (
+                  ].filter(o => canOpen(o.to)).map(o => (
                     <button key={o.to}
                       onClick={() => { navigate(o.to); setAddMenuOpen(false) }}
                       className="flex items-center gap-2 w-full px-3 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800">
