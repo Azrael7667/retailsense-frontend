@@ -186,10 +186,16 @@ export default function Dashboard() {
       if ((part || []).length < 1000) break
     }
 
-    // Accounts receivable / payable — outstanding balance across ALL invoices/purchases
-    // regardless of month or exact status label (a "partial" invoice still owes money).
-    const toReceive = allInv.reduce((s, i) => s + Math.max(0, (i.total || 0) - (i.paid_amount || 0)), 0)
-    const toGive     = allPurc.reduce((s, p) => s + Math.max(0, (p.total || 0) - (p.paid_amount || 0)), 0)
+    // Accounts receivable / payable = what customers owe us / what we owe suppliers.
+    // This is the party balance (the same figure the Customers and Suppliers pages show),
+    // which already accounts for every payment. Summing invoice totals minus paid_amount
+    // would ignore payments that aren't tied to a specific invoice.
+    const [custs, supps] = await Promise.all([
+      fetchAllRows("customers", "id, balance", sid),
+      fetchAllRows("suppliers", "id, balance", sid),
+    ])
+    const toReceive = custs.reduce((s, c) => s + Math.max(0, c.balance || 0), 0)
+    const toGive    = supps.reduce((s, c) => s + Math.max(0, c.balance || 0), 0)
 
     const salesThisMonth    = monthInv.reduce((s, i) => s + (i.total || 0), 0)
     const purchaseThisMonth = monthPurc.reduce((s, p) => s + (p.total || 0), 0)
@@ -215,8 +221,8 @@ export default function Dashboard() {
       supabase.from("invoices")
         .select("id, invoice_number, invoice_date, total, paid_amount, created_at, customers(name)")
         .eq("store_id", sid).order("invoice_date", { ascending: false }).limit(30),
-      supabase.from("payments_in")
-        .select("id, payment_number, payment_date, amount, created_at, customers(name)")
+      supabase.from("payments")
+        .select("id, receipt_number, payment_date, amount, created_at, customers(name)")
         .eq("store_id", sid).order("payment_date", { ascending: false }).limit(30),
     ])
 
@@ -236,7 +242,7 @@ export default function Dashboard() {
         key: `pay-${p.id}`,
         date: p.payment_date,
         created: p.created_at,
-        type: `Payment In #${p.payment_number}`,
+        type: p.receipt_number ? `Payment In ${shortDocNumber(p.receipt_number, p.payment_date)}` : "Payment In",
         name: p.customers?.name ?? "-",
         total: p.amount || 0,
         paid: p.amount || 0,

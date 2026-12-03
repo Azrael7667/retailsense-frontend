@@ -9,6 +9,7 @@ import { Plus, Search, ChevronDown, X, Check } from "lucide-react"
 import toast from "react-hot-toast"
 import PaymentDetailModal from "../../components/transactions/PaymentDetailModal"
 import InvoicePurchaseDetailModal from "../../components/transactions/InvoicePurchaseDetailModal"
+import DateInput from "../../components/common/DateInput"
 
 // ---- Theme (new palette: navy + soft lime) ----
 const NAVY="#0f172a",          // primary buttons, spinner, links
@@ -513,7 +514,7 @@ export default function PaymentOut() {
                     </div>
                     <div>
                       <label className={T_LABEL}>Payment date</label>
-                      <input type="date" value={payDate} onChange={e => setPayDate(e.target.value)} className={T_FIELD} />
+                      <DateInput value={payDate} onChange={e => setPayDate(e.target.value)} className={T_FIELD} />
                       <p className="text-[11px] text-gray-400 mt-1.5">{formatBS(payDate)}</p>
                     </div>
                     <div>

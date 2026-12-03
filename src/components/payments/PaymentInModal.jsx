@@ -3,6 +3,7 @@ import api from "../../lib/apiClient"
 import { formatBS } from "../../utils/dateHelpers"
 import { X } from "lucide-react"
 import toast from "react-hot-toast"
+import DateInput from "../common/DateInput"
 
 // ---- Theme (same palette as Adjust Balance: navy + soft lime) ----
 const NAVY="#0f172a", DARK="#0f172a", GRAY="#64748b", MUTED="#94a3b8",
@@ -96,7 +97,7 @@ export default function PaymentInModal({ storeId, customer, onClose, onSaved }) 
             </div>
             <div>
               <span style={lbl}>Date</span>
-              <input type="date" value={payDate} onChange={e => setPayDate(e.target.value)} style={inp}/>
+              <DateInput value={payDate} onChange={e => setPayDate(e.target.value)} style={inp}/>
               <p style={{ fontSize:12, color:MUTED, marginTop:6 }}>{formatBS(payDate)}</p>
             </div>
           </div>

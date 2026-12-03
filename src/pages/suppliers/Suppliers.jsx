@@ -3,6 +3,7 @@ import { createPortal } from "react-dom"
 import { useNavigate, useLocation } from "react-router-dom"
 import { supabase } from "../../lib/supabaseClient"
 import apiClient from "../../lib/apiClient"
+import PartyStatementModal from "../../components/common/PartyStatementModal"
 import { useStoreId } from "../../hooks/useStoreId"
 import { formatAD, formatBS } from "../../utils/dateHelpers"
 import { shortDocNumber } from "../../utils/docNumber"
@@ -15,6 +16,7 @@ import PaymentOutModal from "../../components/payments/PaymentOutModal"
 import InvoicePurchaseDetailModal from "../../components/transactions/InvoicePurchaseDetailModal"
 import PaymentDetailModal from "../../components/transactions/PaymentDetailModal"
 import { confirmDialog } from "../../components/common/ConfirmDialog"
+import DateInput from "../../components/common/DateInput"
 
 const fmt = (n) => "Rs. " + Number(n || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })
 
@@ -86,6 +88,7 @@ export default function Suppliers() {
   const [search,      setSearch]      = useState("")
   const [filter,      setFilter]      = useState("all")
   const [showModal,   setShowModal]   = useState(false)
+  const [showStatement, setShowStatement] = useState(false)
   const [form,        setForm]        = useState(empty)
   const [editing,     setEditing]     = useState(null)
   const [saving,      setSaving]      = useState(false)
@@ -558,6 +561,9 @@ export default function Suppliers() {
                 <button onClick={() => openEdit(selected)} className={BTN_OUTLINE}>
                   <Edit2 size={13} /> Manage Supplier
                 </button>
+                <button onClick={() => setShowStatement(true)} className={BTN_OUTLINE}>
+                  <FileText size={13} /> Statement
+                </button>
                 <button onClick={() => handleDelete(selected.id)}
                   className={`${BTN_OUTLINE} !text-red-600 !border-red-200 hover:!bg-red-50`}>
                   <Trash2 size={13} /> Delete
@@ -871,7 +877,7 @@ export default function Suppliers() {
                 </div>
                 <div>
                   <label className={LABEL}>Date</label>
-                  <input type="date" value={adjForm.date}
+                  <DateInput value={adjForm.date}
                     onChange={e => setAdjForm({ ...adjForm, date: e.target.value })} className={FIELD} />
                   <p className="text-[11px] text-gray-400 mt-1">{formatBS(adjForm.date)}</p>
                 </div>
@@ -921,6 +927,14 @@ export default function Suppliers() {
           onDeleted={() => { load(storeId, true); loadHistory(selected.id) }}
         />
       )}
+
+      <PartyStatementModal
+        open={showStatement}
+        onClose={() => setShowStatement(false)}
+        party={selected}
+        partyType="supplier"
+        events={history}
+      />
     </div>
   )
 }

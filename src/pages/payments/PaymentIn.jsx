@@ -7,6 +7,7 @@ import { useStoreId } from "../../hooks/useStoreId"
 import { Plus, Search, X, ChevronDown, FileText, Check } from "lucide-react"
 import toast from "react-hot-toast"
 import PaymentDetailModal from "../../components/transactions/PaymentDetailModal"
+import DateInput from "../../components/common/DateInput"
 
 const fmt = (n) => "Rs. " + Number(n || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })
 
@@ -376,7 +377,7 @@ export default function PaymentIn() {
                     </div>
                     <div>
                       <label className={LABEL}>Payment date</label>
-                      <input type="date" value={payDate} onChange={e => setPayDate(e.target.value)} className={FIELD} />
+                      <DateInput value={payDate} onChange={e => setPayDate(e.target.value)} className={FIELD} />
                       <p className="text-[11px] text-gray-400 mt-1.5">{formatBS(payDate)}</p>
                     </div>
                     <div>

@@ -5,6 +5,7 @@ import { formatAD, formatBS } from "../../utils/dateHelpers"
 import { shortDocNumber } from "../../utils/docNumber"
 import { Plus, Trash2, ChevronDown, Camera, Settings, ArrowLeft } from "lucide-react"
 import toast from "react-hot-toast"
+import DateInput from "../../components/common/DateInput"
 
 // ---- Theme (navy + soft lime) ----
 const NAVY = "#0f172a", NAVY_DK = "#1e293b"
@@ -93,6 +94,7 @@ export default function NewInvoice({ storeId, onBack, initialCustomerId = null, 
   // once editing: the number is shown read-only and never changes on update.
   const [invoiceNoMode,   setInvoiceNoMode]   = useState("auto") // "auto" | "manual"
   const [manualInvoiceNo, setManualInvoiceNo] = useState("")
+  const [editInvoiceNo,   setEditInvoiceNo]   = useState("") // number while editing an existing invoice
   const [existingInvoiceNumber, setExistingInvoiceNumber] = useState("")
 
   // VAT % (text so typing "1" then "13" works). The VAT amount is calculated from it.
@@ -138,6 +140,7 @@ export default function NewInvoice({ storeId, onBack, initialCustomerId = null, 
     apiClient.get(`/api/invoices/${editId}`).then(({ data }) => {
       if (cancelled) return
       setExistingInvoiceNumber(data.invoice_number || "")
+      setEditInvoiceNo(data.invoice_number || "")
 
       const newRows = (data.items || []).map(item => {
         const base = item.quantity * item.unit_price
@@ -306,7 +309,9 @@ export default function NewInvoice({ storeId, onBack, initialCustomerId = null, 
           discount: parseFloat(r.discount) || 0,
         })),
       }
-      if (!editId) {
+      if (editId) {
+        payload.invoice_number = editInvoiceNo.trim() || null
+      } else {
         payload.invoice_number_mode = invoiceNoMode
         payload.invoice_number = invoiceNoMode === "manual" ? manualInvoiceNo.trim() : null
       }
@@ -474,9 +479,12 @@ export default function NewInvoice({ storeId, onBack, initialCustomerId = null, 
                 )}
               </div>
               {editId ? (
-                <div style={{ ...inp, color: DARK, minWidth: 170, background: LIGHT }}>
-                  {shortDocNumber(existingInvoiceNumber, header.invoice_date) || "—"}
-                </div>
+                <input
+                  value={editInvoiceNo}
+                  onChange={e => setEditInvoiceNo(e.target.value)}
+                  placeholder={existingInvoiceNumber || "Invoice number"}
+                  style={{ ...inp, minWidth: 170 }}
+                />
               ) : invoiceNoMode === "manual" ? (
                 <input
                   value={manualInvoiceNo}
@@ -492,7 +500,7 @@ export default function NewInvoice({ storeId, onBack, initialCustomerId = null, 
             </div>
             <div>
               <span style={lbl}>Invoice Date</span>
-              <input type="date" value={header.invoice_date}
+              <DateInput value={header.invoice_date}
                 onChange={e => setHeader({...header, invoice_date: e.target.value})}
                 style={{ ...inp, minWidth: 170 }} />
               <p style={{ fontSize: 12, color: GRAY, fontWeight: 600, marginTop: 6 }}>

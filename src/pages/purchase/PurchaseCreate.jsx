@@ -9,6 +9,7 @@ import { Plus, Trash2, ChevronDown, Camera, Settings, ArrowLeft, X } from "lucid
 import toast from "react-hot-toast"
 import QuickAddItemModal from "../../components/purchases/QuickAddItemModal"
 import { confirmDialog } from "../../components/common/ConfirmDialog"
+import DateInput from "../../components/common/DateInput"
 
 // ---- Theme (navy + soft lime) ----
 const NAVY = "#0f172a", NAVY_DK = "#1e293b"
@@ -515,7 +516,7 @@ export default function PurchaseCreate() {
             </div>
             <div>
               <span style={lbl}>Purchase Date</span>
-              <input type="date" value={header.purchase_date}
+              <DateInput value={header.purchase_date}
                 onChange={e => setHeader({...header, purchase_date: e.target.value})}
                 style={{ ...inp, minWidth: 170 }} />
               <p style={{ fontSize: 12, color: GRAY, fontWeight: 600, marginTop: 6 }}>

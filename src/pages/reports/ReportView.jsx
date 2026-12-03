@@ -8,6 +8,7 @@ import PnL from "../pnl/PnL"
 import ItemDetails from "./ItemDetails"
 import { shortDocNumber } from "../../utils/docNumber"
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, PieChart, Pie, Cell, Legend } from "recharts"
+import DateInput from "../../components/common/DateInput"
 
 function fmt(val, type) {
   if (val === null || val === undefined || val === "") return "-"
@@ -774,10 +775,10 @@ function ReportTable() {
                 <div className="border-t border-gray-100 dark:border-gray-800 pt-2 px-1.5">
                   <p className="px-1.5 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">Custom</p>
                   <div className="flex items-center gap-2">
-                    <input type="date" value={draftStart} onChange={(e) => setDraftStart(e.target.value)}
+                    <DateInput value={draftStart} onChange={(e) => setDraftStart(e.target.value)}
                       className={`text-xs border border-gray-200 dark:border-gray-700 rounded-lg px-2 py-1.5 flex-1 min-w-0 bg-white dark:bg-gray-800 text-slate-900 dark:text-white ${FIELD_FOCUS}`} />
                     <span className="text-gray-400 dark:text-gray-500 text-xs">to</span>
-                    <input type="date" value={draftEnd} onChange={(e) => setDraftEnd(e.target.value)}
+                    <DateInput value={draftEnd} onChange={(e) => setDraftEnd(e.target.value)}
                       className={`text-xs border border-gray-200 dark:border-gray-700 rounded-lg px-2 py-1.5 flex-1 min-w-0 bg-white dark:bg-gray-800 text-slate-900 dark:text-white ${FIELD_FOCUS}`} />
                   </div>
                   <button onClick={applyCustomRange} className={`w-full mt-2 mb-1 text-sm py-2 rounded-lg font-medium ${PRIMARY_BTN}`}>

@@ -3,6 +3,7 @@ import apiClient from "../../lib/apiClient"
 import { formatBS } from "../../utils/dateHelpers"
 import { X } from "lucide-react"
 import toast from "react-hot-toast"
+import DateInput from "../common/DateInput"
 
 const fmt = (n) => "Rs " + Number(n||0).toLocaleString("en-IN", { minimumFractionDigits: 2 })
 
@@ -78,7 +79,7 @@ export default function PaymentOutModal({ storeId, supplier, onClose, onSaved })
             </div>
             <div>
               <label className={LABEL}>Date</label>
-              <input type="date" value={payDate} onChange={e => setPayDate(e.target.value)} className={INPUT} />
+              <DateInput value={payDate} onChange={e => setPayDate(e.target.value)} className={INPUT} />
               <p className="text-xs text-gray-400 mt-1.5">{formatBS(payDate)}</p>
             </div>
           </div>

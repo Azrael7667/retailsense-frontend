@@ -4,6 +4,7 @@ import { useStoreId } from "../../hooks/useStoreId"
 import { Plus, BookOpen } from "lucide-react"
 import toast from "react-hot-toast"
 import Modal from "../../components/common/Modal"
+import DateInput from "../../components/common/DateInput"
 
 export default function Khata() {
   const { storeId } = useStoreId()
@@ -171,7 +172,7 @@ export default function Khata() {
           </div>
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Date</label>
-            <input type="date" value={form.entry_date} onChange={e=>setForm({...form,entry_date:e.target.value})}
+            <DateInput value={form.entry_date} onChange={e=>setForm({...form,entry_date:e.target.value})}
               className="w-full px-3 py-2 border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
           </div>
         </div>

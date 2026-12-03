@@ -7,6 +7,7 @@ import { useStoreId } from "../../hooks/useStoreId"
 import { Plus, Search, ChevronDown, X, Trash2, Check } from "lucide-react"
 import toast from "react-hot-toast"
 import { confirmDialog } from "../../components/common/ConfirmDialog"
+import DateInput from "../../components/common/DateInput"
 
 // ---- Theme (new palette: navy + soft lime) ----
 const NAVY="#0f172a",          // primary buttons, spinner, links
@@ -612,7 +613,7 @@ export default function PurchaseReturn() {
                     <div className="space-y-4">
                       <div>
                         <label className={T_LABEL}>Return date</label>
-                        <input type="date" value={retDate} onChange={e => setRetDate(e.target.value)} className={T_FIELD} />
+                        <DateInput value={retDate} onChange={e => setRetDate(e.target.value)} className={T_FIELD} />
                         <p className="text-[11px] text-gray-400 mt-1.5">{formatBS(retDate)}</p>
                       </div>
                       <div>

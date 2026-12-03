@@ -6,6 +6,7 @@ import { shortDocNumber } from "../../utils/docNumber"
 import { useStoreId } from "../../hooks/useStoreId"
 import { Plus, Search, ChevronDown, X, Trash2, FileText, Check } from "lucide-react"
 import toast from "react-hot-toast"
+import DateInput from "../../components/common/DateInput"
 
 const fmt = (n) => "Rs. " + Number(n || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })
 const r2  = (n) => Math.round((Number(n) || 0) * 100) / 100
@@ -690,7 +691,7 @@ export default function SalesReturn() {
                     <div className="space-y-4">
                       <div>
                         <label className={LABEL}>Return date</label>
-                        <input type="date" value={retDate} onChange={e => setRetDate(e.target.value)} className={FIELD} />
+                        <DateInput value={retDate} onChange={e => setRetDate(e.target.value)} className={FIELD} />
                         <p className="text-[11px] text-gray-400 mt-1.5">{formatBS(retDate)}</p>
                       </div>
                       <div>

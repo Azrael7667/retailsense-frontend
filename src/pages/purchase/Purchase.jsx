@@ -9,6 +9,7 @@ import toast from "react-hot-toast"
 import ScanBill from "./ScanBill"
 import DateRangeDropdown from "../../components/common/DateRangeDropdown"
 import InvoicePurchaseDetailModal from "../../components/transactions/InvoicePurchaseDetailModal"
+import DateInput from "../../components/common/DateInput"
 
 const emptyRow = () => ({ product_id: null, product_name: "", quantity: 1, unit_price: 0, discount_percent: 0, total: 0 })
 
@@ -509,7 +510,7 @@ export default function Purchase() {
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-gray-500 mb-1">Purchase date</label>
-                  <input type="date" value={header.purchase_date} onChange={e => setHeader({...header, purchase_date: e.target.value})}
+                  <DateInput value={header.purchase_date} onChange={e => setHeader({...header, purchase_date: e.target.value})}
                     className={`w-full px-3 py-2 text-sm ${FIELD}`} />
                 </div>
               </div>
@@ -610,7 +611,7 @@ export default function Purchase() {
               </div>
               <div>
                 <label className="block text-sm font-medium text-slate-700 dark:text-gray-300 mb-1">Date</label>
-                <input type="date" value={expense.expense_date} onChange={e => setExpense({...expense, expense_date: e.target.value})}
+                <DateInput value={expense.expense_date} onChange={e => setExpense({...expense, expense_date: e.target.value})}
                   className={`w-full px-3 py-2 text-sm ${FIELD}`} />
               </div>
             </div>

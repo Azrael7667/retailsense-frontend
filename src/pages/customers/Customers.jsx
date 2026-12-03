@@ -3,6 +3,7 @@ import { createPortal } from "react-dom"
 import { useNavigate, useLocation } from "react-router-dom"
 import { supabase } from "../../lib/supabaseClient"
 import apiClient from "../../lib/apiClient"
+import PartyStatementModal from "../../components/common/PartyStatementModal"
 import { useStoreId } from "../../hooks/useStoreId"
 import { formatAD, formatBS } from "../../utils/dateHelpers"
 import { shortDocNumber } from "../../utils/docNumber"
@@ -16,6 +17,7 @@ import PaymentInModal from "../../components/payments/PaymentInModal"
 import InvoicePurchaseDetailModal from "../../components/transactions/InvoicePurchaseDetailModal"
 import PaymentDetailModal from "../../components/transactions/PaymentDetailModal"
 import { confirmDialog } from "../../components/common/ConfirmDialog"
+import DateInput from "../../components/common/DateInput"
 
 const fmt = (n) => "Rs. " + Number(n||0).toLocaleString("en-IN", { minimumFractionDigits: 2 })
 
@@ -35,7 +37,7 @@ const MODAL_FOOT  = "flex items-center justify-end gap-2.5 px-6 py-4 border-t bo
 const MODAL_X     = "p-1.5 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-600"
 const TH          = "px-5 py-4 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-500 whitespace-nowrap"
 
-const emptyForm = { name: "", phone: "", address: "", notes: "" }
+const emptyForm = { name: "", phone: "", address: "", pan_number: "", notes: "" }
 
 const SORTS = ["Latest", "Oldest", "Amount: High to Low", "Amount: Low to High"]
 const FILTERS = [
@@ -94,6 +96,7 @@ export default function Customers() {
   const [ledgerLoading, setLedgerLoading] = useState(false)
   const [txSearch,  setTxSearch]  = useState("")
   const [showModal, setShowModal] = useState(false)
+  const [showStatement, setShowStatement] = useState(false)
   const [form,      setForm]      = useState(emptyForm)
   const [editing,   setEditing]   = useState(null)
   const [saving,    setSaving]    = useState(false)
@@ -280,7 +283,7 @@ export default function Customers() {
   function openAdd()  { setEditing(null); setForm(emptyForm); setShowModal(true) }
   function openEdit(c) {
     setEditing(c.id)
-    setForm({ name: c.name, phone: c.phone||"", address: c.address||"", notes: c.notes||"" })
+    setForm({ name: c.name, phone: c.phone||"", address: c.address||"", pan_number: c.pan_number||"", notes: c.notes||"" })
     setShowModal(true)
   }
 
@@ -542,7 +545,7 @@ export default function Customers() {
                   <div className="min-w-0">
                     <h2 className="text-lg font-bold text-gray-900 truncate">{selected.name}</h2>
                     <p className="text-xs text-gray-400 mt-0.5 truncate">
-                      {[selected.phone, selected.address].filter(Boolean).join(" - ") || "No contact details"}
+                      {[selected.phone, selected.address, selected.pan_number && `PAN: ${selected.pan_number}`].filter(Boolean).join(" - ") || "No contact details"}
                     </p>
                   </div>
                 </div>
@@ -557,6 +560,9 @@ export default function Customers() {
               <div className="flex items-center gap-2 mt-4">
                 <button onClick={() => openEdit(selected)} className={BTN_OUTLINE}>
                   <Edit2 size={13}/> Manage Customer
+                </button>
+                <button onClick={() => setShowStatement(true)} className={BTN_OUTLINE}>
+                  <FileText size={13}/> Statement
                 </button>
                 <button onClick={() => handleDelete(selected)}
                   className={`${BTN_OUTLINE} !text-red-600 !border-red-200 hover:!bg-red-50`}>
@@ -806,6 +812,11 @@ export default function Customers() {
                 </div>
               </div>
               <div>
+                <label className={LABEL}>PAN / VAT number (optional)</label>
+                <input value={form.pan_number} onChange={e => setForm({...form, pan_number: e.target.value})}
+                  placeholder="e.g. 123456789" inputMode="numeric" className={FIELD}/>
+              </div>
+              <div>
                 <label className={LABEL}>Notes (optional)</label>
                 <input value={form.notes} onChange={e => setForm({...form, notes: e.target.value})}
                   placeholder="Any remark" className={FIELD}/>
@@ -858,7 +869,7 @@ export default function Customers() {
                 </div>
                 <div>
                   <label className={LABEL}>Date</label>
-                  <input type="date" value={adjForm.date}
+                  <DateInput value={adjForm.date}
                     onChange={e => setAdjForm({...adjForm, date: e.target.value})} className={FIELD}/>
                   <p className="text-[11px] text-gray-400 mt-1">{formatBS(adjForm.date)}</p>
                 </div>
@@ -898,7 +909,7 @@ export default function Customers() {
             <div className="px-6 py-5 space-y-4">
               <div>
                 <label className={LABEL}>Remind on</label>
-                <input type="date" value={reminderForm.date}
+                <DateInput value={reminderForm.date}
                   onChange={e => setReminderForm({...reminderForm, date: e.target.value})} className={FIELD}/>
                 <p className="text-[11px] text-gray-400 mt-1">{formatBS(reminderForm.date)}</p>
               </div>
@@ -948,6 +959,14 @@ export default function Customers() {
           onDeleted={() => load(true)}
         />
       )}
+
+      <PartyStatementModal
+        open={showStatement}
+        onClose={() => setShowStatement(false)}
+        party={selected}
+        partyType="customer"
+        events={ledger}
+      />
     </div>
   )
 }

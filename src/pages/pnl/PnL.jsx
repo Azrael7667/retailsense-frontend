@@ -6,6 +6,7 @@ import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Cell,
   PieChart, Pie, Legend, LabelList, ReferenceLine,
 } from "recharts"
+import DateInput from "../../components/common/DateInput"
 
 // Reads local Y/M/D directly instead of toISOString() (which shifts the
 // date backward for timezones ahead of UTC, e.g. Nepal's UTC+5:45).
@@ -276,10 +277,10 @@ export default function PnL() {
               {period === "custom" && (
                 <>
                   <div className="border-t border-gray-100 dark:border-gray-800 mt-3 pt-3 flex items-center gap-2">
-                    <input type="date" value={draftStart} onChange={e => setDraftStart(e.target.value)}
+                    <DateInput value={draftStart} onChange={e => setDraftStart(e.target.value)}
                       className={`text-xs border border-gray-200 dark:border-gray-700 rounded px-2 py-1 flex-1 min-w-0 bg-white dark:bg-gray-800 text-slate-900 dark:text-white ${FIELD_FOCUS}`} />
                     <span className="text-gray-400 dark:text-gray-500 text-xs">to</span>
-                    <input type="date" value={draftEnd} onChange={e => setDraftEnd(e.target.value)}
+                    <DateInput value={draftEnd} onChange={e => setDraftEnd(e.target.value)}
                       className={`text-xs border border-gray-200 dark:border-gray-700 rounded px-2 py-1 flex-1 min-w-0 bg-white dark:bg-gray-800 text-slate-900 dark:text-white ${FIELD_FOCUS}`} />
                   </div>
                   <button onClick={applyCustom} disabled={!draftStart || !draftEnd}

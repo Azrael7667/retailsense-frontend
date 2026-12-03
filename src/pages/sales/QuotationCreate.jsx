@@ -6,6 +6,7 @@ import { supabase } from "../../lib/supabaseClient"
 import apiClient from "../../lib/apiClient"
 import { useStoreId } from "../../hooks/useStoreId"
 import { formatBS } from "../../utils/dateHelpers"
+import DateInput from "../../components/common/DateInput"
 
 const DEFAULT_VAT = 13
 const FIELD = "w-full px-3 py-2 text-sm bg-white border border-gray-200 rounded-lg text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-lime-400/40 focus:border-lime-500"
@@ -175,13 +176,13 @@ export default function QuotationCreate() {
             </div>
             <div>
               <label className={LABEL}>Date</label>
-              <input type="date" value={header.quotation_date} disabled={locked}
+              <DateInput value={header.quotation_date} disabled={locked}
                 onChange={e => setHeader({ ...header, quotation_date: e.target.value })} className={`${FIELD} min-w-[150px]`} />
               <p className="text-xs font-semibold text-slate-600 mt-1.5">{formatBS(header.quotation_date)}</p>
             </div>
             <div>
               <label className={LABEL}>Valid until</label>
-              <input type="date" value={header.valid_until} disabled={locked}
+              <DateInput value={header.valid_until} disabled={locked}
                 onChange={e => setHeader({ ...header, valid_until: e.target.value })} className={`${FIELD} min-w-[150px]`} />
             </div>
           </div>

@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react"
 import { useNavigate, Link } from "react-router-dom"
-import { User, Mail, Lock, Eye, EyeOff, Store, ChevronDown, TrendingUp, Check } from "lucide-react"
+import { User, Mail, Lock, Eye, EyeOff, Store, ChevronDown, TrendingUp, Check, Plus } from "lucide-react"
 import { supabase } from "../../lib/supabaseClient"
 import apiClient from "../../lib/apiClient"
 import { useAuthStore } from "../../store/authStore"
@@ -18,6 +18,7 @@ const STORE_TYPES = [
   { value: "clothing",    label: "Clothing" },
   { value: "electronics", label: "Electronics" },
   { value: "pharmacy",    label: "Pharmacy" },
+  { value: "automobile",  label: "Automobile" },
   { value: "general",     label: "General" },
 ]
 
@@ -54,7 +55,18 @@ function TypeDropdown({ value, onChange, options }) {
     }
   }, [])
 
+  const [adding, setAdding] = useState(false)
+  const [custom, setCustom] = useState("")
+
   const current = options.find((o) => o.value === value)
+  const label = current ? current.label : value  // a typed-in type is its own label
+
+  function addCustom() {
+    const v = custom.trim()
+    if (!v) return
+    onChange(v)
+    setCustom(""); setAdding(false); setOpen(false)
+  }
 
   return (
     <div ref={ref} className="relative">
@@ -69,8 +81,8 @@ function TypeDropdown({ value, onChange, options }) {
             : "border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700"
         }`}
       >
-        <span className={`truncate ${current ? "text-slate-900 dark:text-white" : "text-slate-400"}`}>
-          {current ? current.label : "Select type"}
+        <span className={`truncate ${value ? "text-slate-900 dark:text-white" : "text-slate-400"}`}>
+          {value ? label : "Select type"}
         </span>
         <ChevronDown
           size={16}
@@ -81,7 +93,7 @@ function TypeDropdown({ value, onChange, options }) {
       {open && (
         <div
           role="listbox"
-          className="absolute left-0 right-0 top-full mt-1.5 z-30 min-w-[11rem] bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-xl shadow-lg p-1.5"
+          className="absolute right-0 top-full mt-1.5 z-30 w-full min-w-[15rem] bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-xl shadow-lg p-1.5"
         >
           <p className="px-3 pt-2 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">
             Store type
@@ -106,6 +118,31 @@ function TypeDropdown({ value, onChange, options }) {
               </button>
             )
           })}
+
+          <div className="mt-1 pt-1 border-t border-gray-100 dark:border-gray-800">
+            {adding ? (
+              <div className="flex items-center gap-1.5 px-1 py-1">
+                <input
+                  autoFocus
+                  value={custom}
+                  onChange={(e) => setCustom(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addCustom() } }}
+                  placeholder="Your shop type"
+                  maxLength={40}
+                  className="flex-1 min-w-0 h-8 px-2 text-sm rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-slate-900 dark:text-white focus:outline-none focus:border-lime-500"
+                />
+                <button type="button" onClick={addCustom}
+                  className="h-8 px-3 text-sm font-medium rounded-lg bg-slate-900 text-white dark:bg-lime-300 dark:text-slate-900">
+                  Add
+                </button>
+              </div>
+            ) : (
+              <button type="button" onClick={() => setAdding(true)}
+                className="w-full flex items-center gap-2 px-3 py-2 text-sm font-medium whitespace-nowrap rounded-lg text-left text-lime-700 dark:text-lime-300 hover:bg-gray-50 dark:hover:bg-gray-800/60">
+                <Plus size={14} className="shrink-0" /> Add your own type
+              </button>
+            )}
+          </div>
         </div>
       )}
     </div>
@@ -174,10 +211,10 @@ export default function Register() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-950 px-4 py-8">
-      <div className="w-full max-w-4xl grid grid-cols-1 md:grid-cols-[5fr_6fr] rounded-2xl overflow-hidden border border-gray-200 dark:border-gray-800 shadow-sm min-h-[560px]">
+      <div className="w-full max-w-4xl grid grid-cols-1 md:grid-cols-[5fr_6fr] rounded-2xl border border-gray-200 dark:border-gray-800 shadow-sm min-h-[560px]">
 
         {/* ───────── Left: brand panel (hidden on small screens) ───────── */}
-        <div className="hidden md:flex flex-col justify-between bg-[#0d1726] px-8 py-8">
+        <div className="hidden md:flex flex-col justify-between bg-[#0d1726] rounded-l-2xl px-8 py-8">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-lg bg-lime-400 flex items-center justify-center shrink-0">
               <TrendingUp size={20} className="text-slate-900" strokeWidth={2.5} />
@@ -206,7 +243,7 @@ export default function Register() {
         </div>
 
         {/* ───────── Right: sign-up form ───────── */}
-        <div className="bg-white dark:bg-gray-900 px-8 sm:px-10 py-8 flex flex-col justify-center">
+        <div className="bg-white dark:bg-gray-900 rounded-2xl md:rounded-l-none md:rounded-r-2xl px-8 sm:px-10 py-8 flex flex-col justify-center">
 
           {/* Logo shown only on small screens, where the brand panel is hidden */}
           <div className="md:hidden flex items-center gap-2.5 mb-6">

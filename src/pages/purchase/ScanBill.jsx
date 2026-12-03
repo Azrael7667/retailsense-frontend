@@ -2,14 +2,11 @@ import { useEffect, useMemo, useState, useRef } from "react"
 import { supabase } from "../../lib/supabaseClient"
 import { useStoreId } from "../../hooks/useStoreId"
 import api from "../../lib/apiClient"
-import {
-  Camera, Upload, X, Check, Trash2, RefreshCw,
-  FileImage, AlertTriangle, Sparkles, ChevronDown, ShoppingBag, Receipt,
-  ZoomIn, ZoomOut, Maximize2, Minimize2, Scan, Search, Loader2
-} from "lucide-react"
+import { Camera, Upload, X, Check, Trash2, RefreshCw, FileImage, AlertTriangle, Sparkles, ChevronDown, ShoppingBag, Receipt, ZoomIn, ZoomOut, Maximize2, Minimize2, Scan, Search, Loader2, FileText, FileSpreadsheet, Download, Mail, Copy } from "lucide-react"
 import toast from "react-hot-toast"
 import { useNavigate } from "react-router-dom"
 import { confirmDialog } from "../../components/common/ConfirmDialog" // adjust the path if your file lives elsewhere
+import DateInput from "../../components/common/DateInput"
 
 // ---- Shared theme classes (new palette: navy + soft lime) ----
 const PRIMARY_BTN = "bg-slate-900 hover:bg-slate-800 text-white dark:bg-lime-300 dark:hover:bg-lime-400 dark:text-slate-900"
@@ -69,6 +66,47 @@ function BillTypeMenu({ onPick, disabled, className, children }) {
           </div>
         </>
       )}
+    </div>
+  )
+}
+
+// ============================================================
+// PDF / Excel / CSV bills: a PDF shows inline, a spreadsheet gets a download card
+// (its rows are already in the review form next to it)
+// ============================================================
+function BillFile({ src, fileType, fileName, wide, onToggleWide }) {
+  const isPdf = fileType === "pdf"
+  return (
+    <div className={`${PANEL} p-2 lg:sticky lg:top-0 flex flex-col h-[calc(100vh-250px)] min-h-[420px] min-w-0`}>
+      <div className="flex items-center justify-between gap-2 px-1 pb-2">
+        <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-gray-200 truncate">
+          {isPdf ? <FileText size={14} /> : <FileSpreadsheet size={14} />}
+          {fileName || (isPdf ? "PDF bill" : fileType === "csv" ? "CSV bill" : "Excel bill")}
+        </span>
+        <div className="flex items-center gap-1">
+          {src && (
+            <a href={src} target="_blank" rel="noreferrer" download
+              className="p-1.5 rounded-md text-slate-700 dark:text-gray-200 hover:bg-lime-100 dark:hover:bg-gray-700 flex items-center gap-1 text-xs font-medium px-2">
+              <Download size={14} /> Download
+            </a>
+          )}
+          <button onClick={onToggleWide}
+            className="p-1.5 rounded-md text-slate-700 dark:text-gray-200 hover:bg-lime-100 dark:hover:bg-gray-700 flex items-center gap-1 text-xs font-medium px-2">
+            {wide ? <><Minimize2 size={14} /> Narrower</> : <><Maximize2 size={14} /> Wider</>}
+          </button>
+        </div>
+      </div>
+      <div className="flex-1 min-h-0 rounded-lg overflow-hidden border border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-950">
+        {isPdf && src ? (
+          <iframe title="Bill PDF" src={src} className="w-full h-full bg-white" />
+        ) : (
+          <div className="h-full flex flex-col items-center justify-center text-center px-6">
+            <FileSpreadsheet size={40} className="text-gray-300 dark:text-gray-600 mb-3" />
+            <p className="text-sm font-medium text-slate-700 dark:text-gray-200">Spreadsheet bill</p>
+            <p className="text-xs text-gray-400 mt-1">Its rows were read straight from the file. Check them on the right, then approve.</p>
+          </div>
+        )}
+      </div>
     </div>
   )
 }
@@ -162,6 +200,7 @@ export default function ScanBill({ registerBack }) {
   const [docs,        setDocs]        = useState([])
   const [loading,     setLoading]     = useState(true)
   const [uploading,   setUploading]   = useState(false)
+  const [inboxAddress, setInboxAddress] = useState(null) // where suppliers can email bills (null = not set up)
   const [selectedId,  setSelectedId]  = useState(null)
   const [selectedKind, setSelectedKind] = useState("purchase") // purchase | expense
   const fileInputRef = useRef(null)
@@ -202,6 +241,12 @@ export default function ScanBill({ registerBack }) {
     (dupCount[norm(d.extracted_data?.bill_number)] || 0) > 1
 
   useEffect(() => { if (storeId) loadDocs() }, [storeId])
+  useEffect(() => {
+    if (!storeId) return
+    api.get("/api/pending-documents/inbox-address")
+      .then(r => setInboxAddress(r.data?.address || null))
+      .catch(() => setInboxAddress(null))
+  }, [storeId])
 
   // ---- removing scans: failed ones are not kept, any other scan can be cleared one by one
   const [confirmId, setConfirmId] = useState(null)      // the scan whose Remove button was clicked once
@@ -284,8 +329,13 @@ export default function ScanBill({ registerBack }) {
     if (!file) return
 
     const billType = billTypeRef.current
+    const isImage = file.type.startsWith("image/")
+    if (billType === "expense" && !isImage) {
+      toast.error("Expense bills must be a photo. PDF and Excel files can be imported as purchase bills.")
+      return
+    }
     setUploading(true)
-    toast.loading("Reading bill…", { id: "scan" })
+    toast.loading(isImage ? "Reading bill…" : "Reading file…", { id: "scan" })
     try {
       const formData = new FormData()
       formData.append("file", file)
@@ -322,7 +372,7 @@ export default function ScanBill({ registerBack }) {
     <div>
       {/* Upload actions */}
       <div className="flex items-center gap-3 mb-6">
-        <input ref={fileInputRef} type="file" accept="image/*" onChange={handleFileSelected} className="hidden" />
+        <input ref={fileInputRef} type="file" accept="image/*,application/pdf,.pdf,.xlsx,.csv" onChange={handleFileSelected} className="hidden" />
         <input ref={cameraInputRef} type="file" accept="image/*" capture="environment" onChange={handleFileSelected} className="hidden" />
 
         <BillTypeMenu onPick={t => pickType(t, "camera")} disabled={uploading}
@@ -341,6 +391,21 @@ export default function ScanBill({ registerBack }) {
           </span>
         )}
       </div>
+
+      {inboxAddress && (
+        <div className="flex items-center gap-3 flex-wrap mb-4 px-4 py-3 rounded-xl bg-lime-50 dark:bg-gray-800 border border-lime-100 dark:border-gray-700">
+          <Mail size={16} className="text-lime-700 dark:text-lime-300 shrink-0" />
+          <div className="min-w-0">
+            <p className="text-xs text-slate-600 dark:text-gray-300">Suppliers can email PDF or Excel bills to this address. They appear below for you to approve.</p>
+            <p className="text-sm font-semibold text-slate-900 dark:text-white break-all select-all">{inboxAddress}</p>
+          </div>
+          <button
+            onClick={() => { navigator.clipboard?.writeText(inboxAddress); toast.success("Address copied") }}
+            className="ml-auto flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-slate-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700">
+            <Copy size={12} /> Copy
+          </button>
+        </div>
+      )}
 
       <div className="flex items-center gap-3 mb-4 flex-wrap">
         <div className="relative w-full max-w-sm">
@@ -396,7 +461,7 @@ export default function ScanBill({ registerBack }) {
                 <tr><td colSpan={6} className="text-center py-14">
                   <FileImage size={36} className="mx-auto text-gray-200 dark:text-gray-700 mb-2" />
                   <p className="text-gray-400 text-sm">No bills scanned yet</p>
-                  <p className="text-gray-300 dark:text-gray-600 text-xs mt-1">Take a photo of a bill to get started</p>
+                  <p className="text-gray-300 dark:text-gray-600 text-xs mt-1">Take a photo, or upload a PDF / Excel bill, to get started</p>
                 </td></tr>
               ) : filteredDocs.length === 0 ? (
                 <tr><td colSpan={6} className="text-center py-12 text-sm text-gray-400">{search || statusFilter !== "all" ? "No scanned bills match your search" : "No bills scanned yet"}</td></tr>
@@ -415,6 +480,23 @@ export default function ScanBill({ registerBack }) {
                     onClick={() => clickable && openDoc(doc)}>
                     <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">
                       {billNumber || <span className="text-gray-400 font-normal">—</span>}
+                      {["pdf", "xlsx", "csv"].includes(doc.extracted_data?.file_type) && (
+                        <span className="ml-2 inline-flex px-1.5 py-0.5 rounded-full text-[10px] font-semibold uppercase bg-slate-100 text-slate-600 dark:bg-gray-800 dark:text-gray-300">
+                          {doc.extracted_data.file_type}
+                        </span>
+                      )}
+                      {doc.extracted_data?.source === "email" && (
+                        <span title={`From ${doc.extracted_data.email_from || "email"}${doc.extracted_data.email_subject ? " — " + doc.extracted_data.email_subject : ""}`}
+                          className="ml-2 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-sky-50 text-sky-700 dark:bg-sky-950 dark:text-sky-300">
+                          <Mail size={10} /> Email
+                        </span>
+                      )}
+                      {doc.extracted_data?.source === "email" && doc.extracted_data.sender_known === false && (
+                        <span title="This sender is not saved on any supplier. Check the bill carefully."
+                          className="ml-1 inline-flex px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300">
+                          Unknown sender
+                        </span>
+                      )}
                       {isDup(doc) && (
                         <span title="Another scanned bill has this bill number. Approving the second one is blocked."
                           className="ml-2 inline-flex px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-red-50 text-red-600 dark:bg-red-950 dark:text-red-400">
@@ -614,7 +696,7 @@ function ExpenseReview({ docId, onBack }) {
               </div>
               <div>
                 <label className={LABEL}>Date (AD)</label>
-                <input type="date" value={draft.bill_date || ""} onChange={e => setDraft({ ...draft, bill_date: e.target.value })}
+                <DateInput value={draft.bill_date || ""} onChange={e => setDraft({ ...draft, bill_date: e.target.value })}
                   className={`w-full px-3 py-2.5 text-sm ${FIELD}`} />
               </div>
               <div>
@@ -822,7 +904,9 @@ function ReviewScreen({ docId, onBack }) {
       <div className={`grid grid-cols-1 ${wide ? GRID_WIDE : GRID_NORMAL} gap-5 items-start`}>
 
         {/* Left: readable bill image (zoom / drag / wider) */}
-        <BillImage src={doc.image_url} wide={wide} onToggleWide={() => setWide(v => !v)} />
+        {doc.file_type && doc.file_type !== "image"
+          ? <BillFile src={doc.image_url} fileType={doc.file_type} fileName={draft.original_filename} wide={wide} onToggleWide={() => setWide(v => !v)} />
+          : <BillImage src={doc.image_url} wide={wide} onToggleWide={() => setWide(v => !v)} />}
 
         {/* Right: clean editable form */}
         <div className="space-y-4 min-w-0">
@@ -877,7 +961,7 @@ function ReviewScreen({ docId, onBack }) {
                     <span className="ml-1.5 text-amber-600 dark:text-amber-400">— read as BS {draft.bill_date_raw}</span>
                   )}
                 </label>
-                <input type="date" value={draft.bill_date || ""} onChange={e => setDraft({ ...draft, bill_date: e.target.value })}
+                <DateInput value={draft.bill_date || ""} onChange={e => setDraft({ ...draft, bill_date: e.target.value })}
                   className={input} />
               </div>
               <div>

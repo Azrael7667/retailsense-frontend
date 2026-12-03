@@ -3,6 +3,9 @@ import { X, Trash2, Printer, Edit2, Calendar, ChevronDown } from "lucide-react"
 import apiClient from "../../lib/apiClient"
 import { shortDocNumber } from "../../utils/docNumber"
 import toast from "react-hot-toast"
+import DateInput from "../common/DateInput"
+
+const METHODS = ["cash", "esewa", "khalti", "bank_transfer", "card", "cheque"]
 
 const DARK="#111827", GRAY="#6b7280", MUTED="#9ca3af", BORDER="#e5e7eb", LIGHT="#f9fafb", RED="#dc2626"
 
@@ -23,9 +26,13 @@ const fieldBox = { display:"flex", alignItems:"center", justifyContent:"space-be
  *  partyLabel  display name of the customer/supplier
  *  onClose     () => void
  *  onDeleted   () => void
+ *  onSaved     () => void   called after the payment was edited (falls back to onDeleted)
  */
-export default function PaymentDetailModal({ kind, event, partyLabel, onClose, onDeleted }) {
+export default function PaymentDetailModal({ kind, event, partyLabel, onClose, onDeleted, onSaved }) {
   const [deleting, setDeleting] = useState(false)
+  const [editing, setEditing] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [form, setForm] = useState({ receipt: "", date: "", amount: "", method: "cash", reference: "", notes: "" })
   const [showConfirm, setShowConfirm] = useState(false)
   const isIn = kind === "payment"
   const noun = isIn ? "Payment In" : "Payment Out"
@@ -34,6 +41,42 @@ export default function PaymentDetailModal({ kind, event, partyLabel, onClose, o
 
   function stub(label) {
     toast(`${label} — coming soon`, { icon: "🚧" })
+  }
+
+  function startEdit() {
+    setForm({
+      receipt: event.receiptNumber || "",
+      date: String(event.rawDate || "").slice(0, 10),
+      amount: String(event.total ?? ""),
+      method: event.paymentMethod || "cash",
+      reference: event.reference || "",
+      notes: event.notes || "",
+    })
+    setEditing(true)
+  }
+
+  async function runSave() {
+    const amount = parseFloat(form.amount)
+    if (!form.date) return toast.error("Choose a date")
+    if (!(amount > 0)) return toast.error("Enter a valid amount")
+    setSaving(true)
+    try {
+      await apiClient.put(`/api/${endpoint}/${event.id}`, {
+        receipt_number: form.receipt.trim() || null,
+        payment_date: form.date,
+        amount,
+        payment_method: form.method,
+        reference: form.reference.trim() || null,
+        notes: form.notes.trim() || null,
+      })
+      toast.success(`${noun} updated`)
+      ;(onSaved ?? onDeleted)?.()
+      onClose()
+    } catch (e) {
+      toast.error(e?.response?.data?.detail || `Failed to update ${noun.toLowerCase()}`)
+    } finally {
+      setSaving(false)
+    }
   }
 
   async function runDelete() {
@@ -61,7 +104,7 @@ export default function PaymentDetailModal({ kind, event, partyLabel, onClose, o
         border:`1px solid ${BORDER}`, boxShadow:"0 24px 48px rgba(0,0,0,0.18)" }}>
 
         <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", padding:"20px 26px", borderBottom:`1px solid ${BORDER}` }}>
-          <h2 style={{ fontSize:19, fontWeight:700, color:DARK }}>Edit {noun}</h2>
+          <h2 style={{ fontSize:19, fontWeight:700, color:DARK }}>{editing ? `Edit ${noun}` : noun}</h2>
           <button onClick={onClose} style={{ padding:6, borderRadius:8, border:"none", background:"none", cursor:"pointer", color:MUTED }}>
             <X size={20}/>
           </button>
@@ -71,16 +114,25 @@ export default function PaymentDetailModal({ kind, event, partyLabel, onClose, o
           <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:16 }}>
             <div>
               <p style={{ fontSize:12.5, fontWeight:600, color:GRAY, marginBottom:6 }}>Receipt Number</p>
-              <div style={fieldBox}>
-                <span>{receiptNo || "—"}</span>
-              </div>
+              {editing ? (
+                <input value={form.receipt} onChange={e => setForm({ ...form, receipt: e.target.value })}
+                  placeholder={event.receiptNumber || "Receipt number"} style={{ ...fieldBox, outline:"none" }} />
+              ) : (
+                <div style={fieldBox}>
+                  <span>{receiptNo || "—"}</span>
+                </div>
+              )}
             </div>
             <div>
               <p style={{ fontSize:12.5, fontWeight:600, color:GRAY, marginBottom:6 }}>Date</p>
-              <div style={fieldBox}>
-                <span>{event.date}</span>
-                <Calendar size={16} color={MUTED}/>
-              </div>
+              {editing ? (
+                <DateInput value={form.date} onChange={e => setForm({ ...form, date: e.target.value })} style={fieldBox} />
+              ) : (
+                <div style={fieldBox}>
+                  <span>{event.date}</span>
+                  <Calendar size={16} color={MUTED}/>
+                </div>
+              )}
             </div>
           </div>
 
@@ -95,31 +147,76 @@ export default function PaymentDetailModal({ kind, event, partyLabel, onClose, o
           <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:16 }}>
             <div>
               <p style={{ fontSize:12.5, fontWeight:600, color:GRAY, marginBottom:6 }}>{isIn ? "Received" : "Paid"} Amount</p>
-              <div style={{ ...fieldBox, fontSize:17, fontWeight:700 }}>
-                <span>{fmt(event.total)}</span>
-              </div>
+              {editing ? (
+                <input type="number" min="0" step="0.01" value={form.amount}
+                  onChange={e => setForm({ ...form, amount: e.target.value })}
+                  style={{ ...fieldBox, fontSize:17, fontWeight:700, outline:"none" }} />
+              ) : (
+                <div style={{ ...fieldBox, fontSize:17, fontWeight:700 }}>
+                  <span>{fmt(event.total)}</span>
+                </div>
+              )}
             </div>
             <div>
               <p style={{ fontSize:12.5, fontWeight:600, color:GRAY, marginBottom:6 }}>Payment Method</p>
-              <div style={fieldBox}>
-                <span style={{ textTransform:"capitalize" }}>{(event.paymentMethod || "—").replace("_"," ")}</span>
-                <ChevronDown size={16} color={MUTED}/>
-              </div>
+              {editing ? (
+                <select value={form.method} onChange={e => setForm({ ...form, method: e.target.value })}
+                  style={{ ...fieldBox, textTransform:"capitalize", outline:"none" }}>
+                  {METHODS.map(m => <option key={m} value={m}>{m.replace("_", " ")}</option>)}
+                </select>
+              ) : (
+                <div style={fieldBox}>
+                  <span style={{ textTransform:"capitalize" }}>{(event.paymentMethod || "—").replace("_"," ")}</span>
+                  <ChevronDown size={16} color={MUTED}/>
+                </div>
+              )}
             </div>
           </div>
 
-          <div>
-            <p style={{ fontSize:12.5, fontWeight:600, color:GRAY, marginBottom:6 }}>Remarks</p>
-            <div style={{ minHeight:64, padding:"11px 14px", borderRadius:10, border:`1px solid ${BORDER}`,
-              background:LIGHT, fontSize:14, color: remarksText ? "#374151" : MUTED }}>
-              {remarksText || "No remarks"}
+          {editing ? (
+            <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:16 }}>
+              <div>
+                <p style={{ fontSize:12.5, fontWeight:600, color:GRAY, marginBottom:6 }}>Reference</p>
+                <input value={form.reference} onChange={e => setForm({ ...form, reference: e.target.value })}
+                  placeholder="e.g. transaction ID" style={{ ...fieldBox, outline:"none" }} />
+              </div>
+              <div>
+                <p style={{ fontSize:12.5, fontWeight:600, color:GRAY, marginBottom:6 }}>Remarks</p>
+                <input value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })}
+                  placeholder="Any remark" style={{ ...fieldBox, outline:"none" }} />
+              </div>
             </div>
-          </div>
+          ) : (
+            <div>
+              <p style={{ fontSize:12.5, fontWeight:600, color:GRAY, marginBottom:6 }}>Remarks</p>
+              <div style={{ minHeight:64, padding:"11px 14px", borderRadius:10, border:`1px solid ${BORDER}`,
+                background:LIGHT, fontSize:14, color: remarksText ? "#374151" : MUTED }}>
+                {remarksText || "No remarks"}
+              </div>
+            </div>
+          )}
 
           <p style={{ fontSize:12.5, color:MUTED }}>Created by: {event.createdByName || "—"}</p>
         </div>
 
         <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", padding:"18px 26px", borderTop:`1px solid ${BORDER}`, background:LIGHT, borderRadius:"0 0 14px 14px" }}>
+          {editing ? (
+            <>
+              <span />
+              <div style={{ display:"flex", gap:10 }}>
+                <button onClick={() => setEditing(false)} disabled={saving}
+                  style={{ padding:"10px 18px", borderRadius:9, border:`1px solid ${BORDER}`, background:"#fff",
+                    color:GRAY, cursor:"pointer", fontSize:14, fontWeight:600 }}>
+                  Cancel
+                </button>
+                <button onClick={runSave} disabled={saving}
+                  style={{ padding:"10px 18px", borderRadius:9, border:"none", background:"#16a34a", color:"#fff",
+                    cursor: saving ? "wait" : "pointer", fontSize:14, fontWeight:600, opacity: saving ? 0.6 : 1 }}>
+                  {saving ? "Saving…" : "Save Changes"}
+                </button>
+              </div>
+            </>
+          ) : (<>
           <button onClick={() => setShowConfirm(true)} disabled={deleting}
             style={{ display:"flex", alignItems:"center", gap:7, padding:"10px 18px", borderRadius:9, border:`1px solid #fecaca`,
               background:"#fff", color:RED, cursor: deleting?"wait":"pointer", fontSize:14, fontWeight:600, opacity: deleting?0.6:1 }}>
@@ -131,12 +228,13 @@ export default function PaymentDetailModal({ kind, event, partyLabel, onClose, o
                 background:"#fff", color:GRAY, cursor:"pointer", fontSize:14, fontWeight:600 }}>
               <Printer size={16}/> Print
             </button>
-            <button onClick={() => stub("Edit Details")}
+            <button onClick={startEdit}
               style={{ display:"flex", alignItems:"center", gap:7, padding:"10px 18px", borderRadius:9, border:"none",
                 background:"#16a34a", color:"#fff", cursor:"pointer", fontSize:14, fontWeight:600 }}>
               <Edit2 size={16}/> Edit Details
             </button>
           </div>
+          </>)}
         </div>
       </div>
 
