@@ -9,6 +9,7 @@ import { useCalendarStore } from "../../store/calendarStore"
 import { useStoreStore } from "../../store/storeStore"
 import { useStoreId } from "../../hooks/useStoreId"
 import { usePermissions } from "../../hooks/usePermissions"
+import { usePendingBills } from "../../hooks/usePendingBills"
 import {
   LayoutDashboard, ShoppingCart, Package, Users, Truck,
   BookOpen, FileText, ShoppingBag, BarChart2,
@@ -101,6 +102,7 @@ export default function Layout() {
   // What this person may open: hide menu entries they have no permission for (the server enforces it too).
   const { isOwner, canOpen } = usePermissions()
   const OWNER_ONLY_PATHS = ["/manage-staff", "/settings", "/ai"]
+  const pendingBills = usePendingBills(useStoreStore((s) => s.currentStoreId), canOpen("/purchase"))
   const allowedLink = (to) => (OWNER_ONLY_PATHS.includes(to) ? isOwner : canOpen(to))
   const visibleNav = NAV
     .map(group => ({
@@ -289,6 +291,12 @@ export default function Layout() {
                             }`}>
                           <Icon size={16} className={`shrink-0 ${isGroupActive ? "text-accent-400" : ""}`} />
                           {!collapsed && <span className="truncate flex-1 text-left">{item.label}</span>}
+                          {item.key === "purchase" && pendingBills > 0 && (
+                            <span title={`${pendingBills} bill${pendingBills !== 1 ? "s" : ""} waiting for review`}
+                              className={`shrink-0 rounded-full bg-amber-400 text-gray-900 text-[10px] font-bold leading-none ${collapsed ? "w-2 h-2" : "px-1.5 py-1"}`}>
+                              {collapsed ? "" : pendingBills}
+                            </span>
+                          )}
                           {!collapsed && (
                             isOpen
                               ? <ChevronDown size={13} className="shrink-0 text-gray-500" />
@@ -300,13 +308,16 @@ export default function Layout() {
                             {item.children.map(child => (
                               <NavLink key={child.to} to={child.to}
                                 className={({ isActive }) =>
-                                  `block px-2.5 py-1.5 rounded-lg text-sm transition-colors duration-150
+                                  `flex items-center px-2.5 py-1.5 rounded-lg text-sm transition-colors duration-150
                                   ${isActive
                                       ? "bg-accent-400 text-gray-900 font-semibold"
                                       : "text-gray-400 hover:bg-white/5 hover:text-white"
                                     }`
                                 }>
-                                <span className="truncate">{child.label}</span>
+                                <span className="truncate flex-1">{child.label}</span>
+                                {child.to === "/purchase" && pendingBills > 0 && (
+                                  <span className="ml-2 shrink-0 rounded-full bg-amber-400 text-gray-900 text-[10px] font-bold leading-none px-1.5 py-1">{pendingBills}</span>
+                                )}
                               </NavLink>
                             ))}
                           </div>
@@ -372,6 +383,14 @@ export default function Layout() {
           </div>
 
           <div className="flex-1" />
+
+          {/* Shown only when VITE_APP_ENV=dev, so a test database can never be mistaken for the real one */}
+          {import.meta.env.VITE_APP_ENV === "dev" && (
+            <span title="This app is connected to the DEV database. Nothing here touches your real data."
+              className="mr-3 inline-flex items-center gap-1.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-[11px] font-bold tracking-wide px-3 py-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-500" /> DEV DATABASE
+            </span>
+          )}
 
           {/* Buttons */}
           <div className="relative">

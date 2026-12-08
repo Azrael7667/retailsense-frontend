@@ -81,6 +81,7 @@ export default function App() {
   }, [theme])
 
   useEffect(() => {
+    if (import.meta.env.VITE_APP_ENV === "dev" && !document.title.startsWith("[DEV]")) document.title = "[DEV] " + document.title
     startSessionLimit()
     supabase.auth.getSession().then(({ data }) => {
       setUser(data.session?.user ?? null)

@@ -4,7 +4,7 @@ import toast from "react-hot-toast"
 import { supabase } from "../../lib/supabaseClient"
 import { useAuthStore } from "../../store/authStore"
 import { confirmDialog } from "../common/ConfirmDialog"
-import { buildOrderText, mailtoUrl, normalizePhoneNP, whatsappUrl } from "../../utils/orderMessage"
+import { buildOrderText, gmailComposeUrl, normalizePhoneNP, whatsappUrl } from "../../utils/orderMessage"
 
 const FIELD = "w-full px-3 py-2 text-sm bg-white border border-gray-200 rounded-lg text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-lime-400/40 focus:border-lime-500 transition-colors"
 const BTN_DARK = "inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-[13px] font-medium text-white bg-gray-900 hover:bg-gray-800 rounded-full transition-colors disabled:opacity-50"
@@ -240,16 +240,15 @@ export default function SupplierOrderPanel({ supplier, contacts, storeId, storeN
       link = whatsappUrl(numberChoice, text)
     } else {
       if (!supplier.email) return toast.error("This supplier has no email saved. Add it under Manage Supplier.")
-      link = mailtoUrl(supplier.email, `Order from ${storeName || "our shop"}`, text)
+      link = gmailComposeUrl(supplier.email, `Order from ${storeName || "our shop"}`, text)
     }
-    // Open WhatsApp / the mail app right away (the browser only allows this straight after the click)
-    if (channel === "whatsapp") window.open(link, "_blank", "noopener")
-    else window.location.href = link
+    // Open WhatsApp / Gmail right away (the browser only allows a new tab straight after the click)
+    window.open(link, "_blank", "noopener")
 
     setSaving(true)
     try {
       await persist(items, { status: "sent", sent_at: new Date().toISOString(), sent_via: channel })
-      toast.success(channel === "whatsapp" ? "Order opened in WhatsApp and marked as sent" : "Order opened in your mail app and marked as sent")
+      toast.success(channel === "whatsapp" ? "Order opened in WhatsApp and marked as sent" : "Order opened in Gmail and marked as sent")
       await load()
     } catch (e) { toast.error(e.message || "Opened, but could not mark as sent") }
     setSaving(false)
@@ -399,10 +398,10 @@ export default function SupplierOrderPanel({ supplier, contacts, storeId, storeN
             <MessageCircle size={14} /> WhatsApp{numbers.length === 1 ? ` (${numbers[0].phone})` : ""}
           </button>
           <button onClick={() => handleSend("email")} disabled={saving || !supplier.email}
-            title={supplier.email ? "Opens your mail app with the order ready" : "No email saved for this supplier"} className={BTN_DARK}>
+            title={supplier.email ? "Opens Gmail in your browser with the order ready" : "No email saved for this supplier"} className={BTN_DARK}>
             <Mail size={14} /> Email{supplier.email ? ` (${supplier.email})` : ""}
           </button>
-          <p className="text-[11px] text-gray-400 w-full">WhatsApp or your mail app opens with the order written. You press send there, and the list is saved as sent.</p>
+          <p className="text-[11px] text-gray-400 w-full">WhatsApp or Gmail opens in a new tab with the order written. You press send there, and the list is saved as sent.</p>
         </div>
       </div>
 

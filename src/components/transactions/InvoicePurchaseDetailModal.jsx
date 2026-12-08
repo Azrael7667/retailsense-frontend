@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { createPortal } from "react-dom"
-import { X, Trash2, Edit2, Printer, Download, ChevronDown, Copy, ArrowLeftRight } from "lucide-react"
+import { X, Trash2, Edit2, Printer, Download, ChevronDown, Copy, ArrowLeftRight, FileText } from "lucide-react"
 import apiClient from "../../lib/apiClient"
 import { shortDocNumber } from "../../utils/docNumber"
 import { formatAD, formatBS } from "../../utils/dateHelpers"
@@ -237,6 +237,7 @@ export default function InvoicePurchaseDetailModal({ kind, id, partyLabel, party
   const [error, setError] = useState(null)
   const [deleting, setDeleting] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
+  const [originalBill, setOriginalBill] = useState(null)   // the scanned / emailed bill this purchase came from, if any
 
   const isInvoice = kind === "invoice"
   const endpoint = isInvoice ? "invoices" : "purchases"
@@ -258,6 +259,15 @@ export default function InvoicePurchaseDetailModal({ kind, id, partyLabel, party
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
   }, [endpoint, id])
+
+  useEffect(() => {
+    if (isInvoice || !id) return
+    let cancelled = false
+    apiClient.get(`/api/pending-documents/by-purchase/${id}`)
+      .then(res => { if (!cancelled) setOriginalBill(res.data) })
+      .catch(() => { if (!cancelled) setOriginalBill(null) })        // 404: entered by hand, no original bill
+    return () => { cancelled = true }
+  }, [id, isInvoice])
 
   function stub(label) {
     setMoreOpen(false)
@@ -535,6 +545,13 @@ export default function InvoicePurchaseDetailModal({ kind, id, partyLabel, party
                 </div>
 
                 <div style={{ display:"flex", gap:8 }}>
+                  {originalBill && (
+                    <button onClick={() => window.open(originalBill.url, "_blank", "noopener")}
+                      title={originalBill.email_from ? `Received by email from ${originalBill.email_from}` : "Scanned or uploaded bill"}
+                      style={{ display:"flex", alignItems:"center", gap:6, padding:"8px 12px", borderRadius:8, border:`1px solid ${BORDER}`, background:"#fff", color:GRAY, cursor:"pointer", fontSize:12 }}>
+                      <FileText size={14}/> Original bill
+                    </button>
+                  )}
                   <button onClick={handleDelete} disabled={deleting}
                     style={{ padding:8, borderRadius:8, border:`1px solid #fecaca`, background:"#fff", color:RED, cursor: deleting?"wait":"pointer", opacity: deleting?0.6:1 }}>
                     <Trash2 size={14}/>

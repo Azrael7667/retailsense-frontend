@@ -41,5 +41,10 @@ export function buildOrderText({ storeName, supplierName, items, note }) {
 export const whatsappUrl = (number, text) =>
   `https://wa.me/${normalizePhoneNP(number)}?text=${encodeURIComponent(text)}`
 
+// Opens a Gmail "compose" window in the browser with everything filled in (no desktop mail program needed).
+export const gmailComposeUrl = (email, subject, text) =>
+  `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(String(email).trim())}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`
+
+// Fallback for people who use a desktop mail program instead.
 export const mailtoUrl = (email, subject, text) =>
   `mailto:${String(email).trim()}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text.replace(/\n/g, "\r\n"))}`

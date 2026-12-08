@@ -948,6 +948,17 @@ function ReviewScreen({ docId, onBack }) {
                 <label className={LABEL}>Supplier</label>
                 <input value={draft.supplier_name || ""} onChange={e => setDraft({ ...draft, supplier_name: e.target.value })}
                   placeholder="Supplier name" className={input} />
+                {!readOnly && (draft.supplier_id ? (
+                  <p className="mt-1.5 text-xs text-lime-700 dark:text-lime-400">
+                    Linked to <b>{suppliers.find(s => s.id === draft.supplier_id)?.name || "an existing supplier"}</b>. Their balance and bill history will be updated.
+                  </p>
+                ) : (draft.supplier_name || "").trim() ? (
+                  <p className="mt-1.5 text-xs text-amber-700 dark:text-amber-400">
+                    <b>New supplier will be created</b> when you approve{draft.email_from ? `, with the email ${draft.email_from}` : ""}. If they are already saved, pick them under "Link to existing supplier".
+                  </p>
+                ) : (
+                  <p className="mt-1.5 text-xs text-red-600">No supplier named. Enter one or link an existing supplier.</p>
+                ))}
               </div>
               <div>
                 <label className={LABEL}>Bill number</label>

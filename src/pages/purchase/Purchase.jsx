@@ -3,6 +3,7 @@ import { useEffect, useState, useRef } from "react"
 import { useNavigate } from "react-router-dom"
 import { supabase } from "../../lib/supabaseClient"
 import { useStoreId } from "../../hooks/useStoreId"
+import { usePendingBills } from "../../hooks/usePendingBills"
 import { shortDocNumber } from "../../utils/docNumber"
 import { Plus, Trash2, ShoppingBag, Receipt, ScanLine, Search, X, ChevronDown, ArrowLeft, Check } from "lucide-react"
 import toast from "react-hot-toast"
@@ -142,6 +143,7 @@ export default function Purchase() {
   const navigate = useNavigate()
   const [tab,       setTab]       = useState("purchases") // purchases | expenses
   const [scanOpen,  setScanOpen]  = useState(false)
+  const pendingBills = usePendingBills(storeId, true)
   const [purchases, setPurchases] = useState([])
   const [expenses,  setExpenses]  = useState([])
   const [suppliers, setSuppliers] = useState([])
@@ -399,6 +401,18 @@ export default function Purchase() {
           </div>
         </div>
       </div>
+
+      {/* Bills that arrived by email or were scanned and still need approving */}
+      {!scanOpen && pendingBills > 0 && (
+        <button onClick={() => setScanOpen(true)}
+          className="shrink-0 w-full mb-4 flex items-center gap-3 px-4 py-3 rounded-xl border border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/40 text-left hover:bg-amber-100/70 dark:hover:bg-amber-950/60 transition-colors">
+          <span className="w-8 h-8 rounded-full bg-amber-400 text-slate-900 flex items-center justify-center shrink-0"><ScanLine size={16} /></span>
+          <span className="flex-1 text-sm text-slate-800 dark:text-gray-200">
+            <b>{pendingBills} bill{pendingBills !== 1 ? "s" : ""}</b> waiting for your review. Nothing is added to stock until you approve.
+          </span>
+          <span className="text-sm font-medium text-amber-800 dark:text-amber-300">Review now →</span>
+        </button>
+      )}
 
       {/* ───────── Scan Bill ───────── */}
       {scanOpen && (
