@@ -9,7 +9,7 @@ import { formatAD, formatBS } from "../../utils/dateHelpers"
 import { shortDocNumber } from "../../utils/docNumber"
 import {
   Plus, Search, Truck, Edit2, Trash2, Phone, Mail, MapPin, ArrowUpDown,
-  ShoppingBag, ChevronDown, CreditCard, Scale, X, MoreVertical, FileText
+  ShoppingBag, ChevronDown, CreditCard, Scale, X, MoreVertical, FileText, ClipboardList
 } from "lucide-react"
 import toast from "react-hot-toast"
 import PaymentOutModal from "../../components/payments/PaymentOutModal"
@@ -17,6 +17,8 @@ import InvoicePurchaseDetailModal from "../../components/transactions/InvoicePur
 import PaymentDetailModal from "../../components/transactions/PaymentDetailModal"
 import { confirmDialog } from "../../components/common/ConfirmDialog"
 import DateInput from "../../components/common/DateInput"
+import SupplierOrderPanel from "../../components/suppliers/SupplierOrderPanel"
+import { useStoreStore } from "../../store/storeStore"
 
 const fmt = (n) => "Rs. " + Number(n || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })
 
@@ -42,7 +44,7 @@ const STATUS_STYLE = {
   unpaid:  "bg-red-50 text-red-600",
 }
 
-const empty = { name: "", phone: "", email: "", address: "", pan_number: "" }
+const empty = { name: "", phone: "", email: "", address: "", pan_number: "", extra: [] }
 const SORTS = ["Latest", "Oldest", "Amount: High to Low", "Amount: Low to High"]
 const FILTERS = [
   "All", "Sales", "Purchase", "Payment In", "Payment Out",
@@ -88,6 +90,8 @@ export default function Suppliers() {
   const [search,      setSearch]      = useState("")
   const [filter,      setFilter]      = useState("all")
   const [showModal,   setShowModal]   = useState(false)
+  const [detailTab,   setDetailTab]   = useState("transactions")   // "transactions" | "orders"
+  const [contacts,    setContacts]    = useState([])                 // extra numbers of the selected supplier
   const [showStatement, setShowStatement] = useState(false)
   const [form,        setForm]        = useState(empty)
   const [editing,     setEditing]     = useState(null)
@@ -117,6 +121,12 @@ export default function Suppliers() {
 
   useEffect(() => { if (storeId) load(storeId) }, [storeId])
   useEffect(() => { if (selected) loadHistory(selected.id); else setHistory([]) }, [selected])
+  useEffect(() => { if (selected) loadContacts(selected.id); else setContacts([]) }, [selected?.id])
+
+  async function loadContacts(supplierId) {
+    const { data } = await supabase.from("supplier_contacts").select("*").eq("supplier_id", supplierId).order("created_at")
+    setContacts(data || [])
+  }
 
   // Arriving here from another page (e.g. PurchaseCreate.jsx returning after a
   // purchase was created or edited for this supplier) can ask us to re-select a
@@ -125,6 +135,7 @@ export default function Suppliers() {
     if (location.state?.selectSupplierId && suppliers.length) {
       const target = suppliers.find(s => s.id === location.state.selectSupplierId)
       if (target) setSelected(target)
+      if (location.state.openTab === "orders") setDetailTab("orders")
       navigate(location.pathname, { replace: true, state: {} })
     }
   }, [location.state, suppliers])
@@ -323,29 +334,42 @@ export default function Suppliers() {
     return out
   })()
 
-  function openAdd() { setEditing(null); setForm(empty); setShowModal(true) }
+  function openAdd() { setEditing(null); setForm({ ...empty, extra: [] }); setShowModal(true) }
   function openEdit(s) {
     setEditing(s.id)
-    setForm({ name: s.name, phone: s.phone || "", email: s.email || "", address: s.address || "", pan_number: s.pan_number || "" })
+    setForm({
+      name: s.name, phone: s.phone || "", email: s.email || "", address: s.address || "", pan_number: s.pan_number || "",
+      extra: (s.id === selected?.id ? contacts : []).map(c => ({ label: c.label || "", phone: c.phone })),
+    })
     setShowModal(true)
   }
 
   async function handleSave() {
     if (!form.name.trim()) return toast.error("Supplier name is required")
     setSaving(true)
-    const payload = { ...form, store_id: storeId }
+    const { extra, ...fields } = form
+    const payload = { ...fields, store_id: storeId }
+    const extraNumbers = (extra || []).map(c => ({ label: c.label.trim(), phone: c.phone.trim() })).filter(c => c.phone)
+    let supplierId = editing
     if (editing) {
       const { error } = await supabase.from("suppliers").update(payload).eq("id", editing)
-      setSaving(false)
-      if (error) return toast.error(error.message)
-      toast.success("Supplier updated")
+      if (error) { setSaving(false); return toast.error(error.message) }
     } else {
-      const { error } = await supabase.from("suppliers").insert(payload)
-      setSaving(false)
-      if (error) return toast.error(error.message)
-      toast.success("Supplier added")
+      const { data, error } = await supabase.from("suppliers").insert(payload).select().single()
+      if (error) { setSaving(false); return toast.error(error.message) }
+      supplierId = data.id
     }
+    // extra numbers: replace the saved set with what is in the form
+    const keep = await supabase.from("supplier_contacts").delete().eq("supplier_id", supplierId)
+    if (keep.error) toast.error("Supplier saved, but the extra numbers could not be updated: " + keep.error.message)
+    else if (extraNumbers.length) {
+      const ins = await supabase.from("supplier_contacts").insert(extraNumbers.map(c => ({ ...c, store_id: storeId, supplier_id: supplierId })))
+      if (ins.error) toast.error("Supplier saved, but the extra numbers could not be saved: " + ins.error.message)
+    }
+    setSaving(false)
+    toast.success(editing ? "Supplier updated" : "Supplier added")
     setShowModal(false)
+    if (supplierId === selected?.id) loadContacts(supplierId)
     load(storeId, true)
   }
 
@@ -438,8 +462,11 @@ export default function Suppliers() {
     }
   }
 
+  const currentStoreName = useStoreStore((st) => st.stores.find(x => x.store_id === st.currentStoreId)?.stores?.name) || ""
+
   const contactBits = selected ? [
     selected.phone && { icon: Phone, text: selected.phone },
+    ...contacts.map(c => ({ icon: Phone, text: c.label ? `${c.label}: ${c.phone}` : c.phone })),
     selected.email && { icon: Mail, text: selected.email },
     selected.address && { icon: MapPin, text: selected.address },
   ].filter(Boolean) : []
@@ -581,7 +608,23 @@ export default function Suppliers() {
               </div>
             </div>
 
-            {/* Transactions: toolbar + table card */}
+            {/* Transactions | Order list */}
+            <div className="flex items-center gap-1 px-6 bg-white border-b border-gray-100 shrink-0">
+              {[["transactions", "Transactions", FileText], ["orders", "Order list", ClipboardList]].map(([key, label, Icon]) => (
+                <button key={key} onClick={() => setDetailTab(key)}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 text-[13px] font-medium border-b-2 -mb-px transition-colors ${
+                    detailTab === key ? "border-lime-500 text-gray-900" : "border-transparent text-gray-500 hover:text-gray-800"
+                  }`}>
+                  <Icon size={14} /> {label}
+                </button>
+              ))}
+            </div>
+
+            {detailTab === "orders" ? (
+              <SupplierOrderPanel supplier={selected} contacts={contacts} storeId={storeId}
+                storeName={currentStoreName} />
+            ) : (
+            /* Transactions: toolbar + table card */
             <div className="flex-1 min-h-0 flex flex-col gap-4 p-5">
 
               <div className="flex items-center gap-2.5 shrink-0">
@@ -775,6 +818,7 @@ export default function Suppliers() {
                 )}
               </div>
             </div>
+            )}
           </>
         )}
       </div>
@@ -805,6 +849,25 @@ export default function Suppliers() {
                   <input type="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })}
                     placeholder="supplier@email.com" className={FIELD} />
                 </div>
+              </div>
+              <div>
+                <label className={LABEL}>Other numbers</label>
+                <div className="space-y-2">
+                  {(form.extra || []).map((c, i) => (
+                    <div key={i} className="flex items-center gap-2">
+                      <input value={c.label} onChange={e => setForm({ ...form, extra: form.extra.map((x, j) => j === i ? { ...x, label: e.target.value } : x) })}
+                        placeholder="Label, e.g. Ravi (sales)" className={`${FIELD} !w-2/5`} />
+                      <input type="tel" value={c.phone} onChange={e => setForm({ ...form, extra: form.extra.map((x, j) => j === i ? { ...x, phone: e.target.value } : x) })}
+                        placeholder="98XXXXXXXX" className={FIELD} />
+                      <button type="button" onClick={() => setForm({ ...form, extra: form.extra.filter((_, j) => j !== i) })}
+                        className="p-1.5 rounded-lg text-gray-300 hover:text-red-500 hover:bg-red-50 shrink-0" title="Remove number"><X size={15} /></button>
+                    </div>
+                  ))}
+                </div>
+                <button type="button" onClick={() => setForm({ ...form, extra: [...(form.extra || []), { label: "", phone: "" }] })}
+                  className="mt-2 inline-flex items-center gap-1.5 text-[13px] font-medium text-lime-700 hover:text-lime-800">
+                  <Plus size={14} /> Add another number
+                </button>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>

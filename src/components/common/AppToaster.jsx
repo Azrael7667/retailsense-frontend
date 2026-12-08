@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
-import { Toaster, toast, resolveValue } from "react-hot-toast"
+import { Toaster, toast, resolveValue, useToasterStore } from "react-hot-toast"
 import { Check, X, Loader2 } from "lucide-react"
 
 // Colour of the round icon button for each toast type
@@ -86,7 +86,7 @@ function ToastCard({ t }) {
         display: "flex",
         alignItems: "center",
         boxSizing: "border-box",
-        height: 52,
+        minHeight: 52,
         padding: 8,
         maxWidth: "calc(100vw - 2rem)",
         borderRadius: open ? 26 : 20,
@@ -112,7 +112,7 @@ function ToastCard({ t }) {
           opacity: open ? 1 : 0,
           transition: `width ${ms(520)}ms ${SPRING}, opacity ${ms(260)}ms ease ${open ? ms(120) : 0}ms`,
         }}>
-        <div ref={textRef} style={{ width: "max-content", maxWidth: 260, padding: "0 12px 0 10px" }}>
+        <div ref={textRef} style={{ width: "max-content", maxWidth: 320, padding: "2px 12px 2px 10px" }}>
           {isPlainText ? (
             <p style={isLong ? { ...TITLE, fontSize: 13, fontWeight: 500 } : TITLE}>{message}</p>
           ) : (
@@ -139,13 +139,23 @@ function ToastCard({ t }) {
   )
 }
 
+// At most this many toasts on screen; the oldest are dismissed first so they never pile up.
+const TOAST_LIMIT = 3
+
+// Where toasts appear: top right, but pushed down to sit just under the 56px header. At the very top
+// they covered the header's "Add New" button and the profile menu.
 export default function AppToaster() {
+  const { toasts } = useToasterStore()
+  useEffect(() => {
+    toasts.filter((t) => t.visible).filter((_, i) => i >= TOAST_LIMIT).forEach((t) => toast.dismiss(t.id))
+  }, [toasts])
+
   return (
     <Toaster
       position="top-right"
       gutter={10}
-      containerStyle={{ top: 16, right: 16 }}
-      toastOptions={{ duration: 3500 }}>
+      containerStyle={{ top: 68, right: 16 }}
+      toastOptions={{ duration: 3500, error: { duration: 6000 } }}>
       {(t) => <ToastCard t={t} />}
     </Toaster>
   )

@@ -16,6 +16,7 @@ import Dashboard   from "./pages/dashboard/Dashboard"
 import Inventory   from "./pages/inventory/Inventory"
 import Customers   from "./pages/customers/Customers"
 import Suppliers   from "./pages/suppliers/Suppliers"
+import Orders from "./pages/orders/Orders"
 import POS         from "./pages/pos/POS"
 import Sales       from "./pages/sales/Sales"
 import PaymentIn   from "./pages/payments/PaymentIn"
@@ -128,6 +129,7 @@ export default function App() {
           <Route path="quotations/create" element={<PermGate path="/quotations/create"><ErrorBoundary><QuotationCreate /></ErrorBoundary></PermGate>} />
           <Route path="sales-return"    element={<PermGate path="/sales-return"><ErrorBoundary><SalesReturn /></ErrorBoundary></PermGate>} />
           <Route path="purchase-return" element={<PermGate path="/purchase-return"><ErrorBoundary><PurchaseReturn /></ErrorBoundary></PermGate>} />
+          <Route path="orders"          element={<PermGate path="/orders"><ErrorBoundary><Orders /></ErrorBoundary></PermGate>} />
           <Route path="payment-out"     element={<PermGate path="/payment-out"><ErrorBoundary><PaymentOut /></ErrorBoundary></PermGate>} />
 
           {/* /pnl moved into Reports — redirect old links/bookmarks instead of a dead route */}

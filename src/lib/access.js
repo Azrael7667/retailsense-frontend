@@ -17,6 +17,7 @@ export const ACCESS = {
   "/purchase/create":  ["purchase_create"],
   "/payment-out":      group("purchase"),
   "/purchase-return":  group("purchase"),
+  "/orders":           ["supplier_create", "supplier_edit", "supplier_delete", "purchase_view", "purchase_create", "purchase_edit"],
   "/reports": [
     "reports_business_status", "reports_homepage_stats", "reports_income_expense",
     "reports_item", "reports_party", "reports_transaction",

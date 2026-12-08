@@ -37,6 +37,7 @@ const NAV = [
     { key: "purchase", label: "Purchase", icon: ShoppingBag, children: [
       { to: "/purchase",        label: "Purchase" },
       { to: "/payment-out",     label: "Payment Out" },
+      { to: "/orders",          label: "Supplier Orders" },
       { to: "/purchase-return", label: "Purchase Return" },
     ]},
     { to: "/reports",   label: "Reports",            icon: BarChart2 },
