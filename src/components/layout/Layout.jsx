@@ -102,7 +102,7 @@ export default function Layout() {
   // What this person may open: hide menu entries they have no permission for (the server enforces it too).
   const { isOwner, canOpen } = usePermissions()
   const OWNER_ONLY_PATHS = ["/manage-staff", "/settings", "/ai"]
-  const pendingBills = usePendingBills(useStoreStore((s) => s.currentStoreId), canOpen("/purchase"))
+  const { ready: pendingBills } = usePendingBills(useStoreStore((s) => s.currentStoreId), canOpen("/purchase"))
   const allowedLink = (to) => (OWNER_ONLY_PATHS.includes(to) ? isOwner : canOpen(to))
   const visibleNav = NAV
     .map(group => ({
