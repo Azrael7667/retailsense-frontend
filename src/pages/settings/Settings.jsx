@@ -290,19 +290,16 @@ export default function Settings() {
               <div>
                 <label className="block text-sm font-medium text-slate-700 dark:text-gray-300 mb-1">Full name</label>
                 <input value={inviteForm.full_name} onChange={e => setInviteForm({...inviteForm, full_name: e.target.value})}
-                  placeholder="e.g. Sita Gurung"
                   className={`w-full px-3 py-2.5 text-sm ${FIELD}`} />
               </div>
               <div>
                 <label className="block text-sm font-medium text-slate-700 dark:text-gray-300 mb-1">Email</label>
                 <input type="email" value={inviteForm.email} onChange={e => setInviteForm({...inviteForm, email: e.target.value})}
-                  placeholder="sita@example.com"
                   className={`w-full px-3 py-2.5 text-sm ${FIELD}`} />
               </div>
               <div>
                 <label className="block text-sm font-medium text-slate-700 dark:text-gray-300 mb-1">Phone (optional)</label>
                 <input value={inviteForm.phone} onChange={e => setInviteForm({...inviteForm, phone: e.target.value})}
-                  placeholder="98XXXXXXXX"
                   className={`w-full px-3 py-2.5 text-sm ${FIELD}`} />
               </div>
               <div>
